@@ -1,21 +1,50 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import CartIcon from "apps/user-ui/src/assets/svgs/cart-icon";
-import ProfileIcon from "apps/user-ui/src/assets/svgs/profile-icon";
 import { navItems } from "apps/user-ui/src/configs/constants";
 import useUser from "apps/user-ui/src/hooks/useUser";
 import { useStore } from "apps/user-ui/src/store";
 import axiosInstance from "apps/user-ui/src/utils/axiosInstance";
-import { AlignLeft, ChevronDown, ChevronRight, HeartIcon } from "lucide-react";
+import {
+  AlignLeft,
+  ChevronDown,
+  ChevronRight,
+  Heart,
+  ShoppingBag,
+  User,
+} from "lucide-react";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import React, { useEffect, useRef, useState } from "react";
+
+/* Brand palette: yellow #FFD60A, black #000, white #fff */
+
+const Badge = ({
+  count,
+  className = "",
+}: {
+  count: number;
+  className?: string;
+}) =>
+  count > 0 ? (
+    <span
+      className={`absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none ${className}`}
+    >
+      {count > 9 ? "9+" : count}
+    </span>
+  ) : null;
 
 const HeaderBottom = () => {
+  const router = useRouter();
+  const pathname = usePathname();
   const [show, setShow] = useState(false);
   const [isSticky, setIsSticky] = useState(false);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
   const wishlist = useStore((state: any) => state.wishlist);
   const cart = useStore((state: any) => state.cart);
+  const wishlistCount = wishlist?.length ?? 0;
+  const cartCount = cart?.length ?? 0;
 
   const { user, isLoading } = useUser();
   const { data } = useQuery({
@@ -27,176 +56,197 @@ const HeaderBottom = () => {
     staleTime: 1000 * 60 * 30,
   });
 
-  // Track scroll postion
+  // Track scroll position
   useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > 100) {
-        setIsSticky(true);
-      } else {
-        setIsSticky(false);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll);
+    const handleScroll = () => setIsSticky(window.scrollY > 100);
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Close the departments menu on outside click or Escape
+  useEffect(() => {
+    if (!show) return;
+    const onClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setShow(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShow(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [show]);
+
   return (
-    <div
-      className={`w-full transition-all duration-300 ${
-        isSticky
-          ? "fixed top-0 left-0 z-[100] bg-white shadow-lg"
-          : "shadow-sm relative"
-      }`}
-    >
+    // Fixed-height wrapper keeps the page from jumping when the bar becomes fixed
+    <div className="hidden h-[64px] w-full md:block">
       <div
-        className={`w-[80%] relative m-auto md:flex hidden items-center justify-between ${
-          isSticky ? "pt-3" : "py-0"
+        className={`h-[64px] w-full border-b-2 border-[#FFD60A] bg-black ${
+          isSticky ? "fixed left-0 top-0 z-[100]" : "relative"
         }`}
       >
-        {/* All Dropdowns */}
-        <div
-          className={`w-[260px] ${
-            isSticky && "-mb-2"
-          } cursor-pointer flex items-center justify-between px-5 h-[50px] bg-amber-300 rounded-sm`}
-          onClick={() => setShow(!show)}
-        >
-          <div className="flex items-center gap-2">
-            <AlignLeft color="black" />
-            <span className="text-black font-medium">All Departments</span>
-          </div>
-          <ChevronDown color="black" />
-        </div>
+        <div className="relative mx-auto flex h-full w-[86%] max-w-[1400px] items-center justify-between gap-6">
+          {/* Departments */}
+          <div ref={menuRef} className="relative flex-shrink-0">
+            <button
+              onClick={() => setShow((s) => !s)}
+              aria-expanded={show}
+              aria-haspopup="true"
+              className="flex h-11 w-[240px] items-center justify-between rounded-full border-2 border-[#FFD60A] bg-[#FFD60A] px-5 font-bold text-black transition hover:border-white hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <span className="flex items-center gap-2.5">
+                <AlignLeft size={20} />
+                All departments
+              </span>
+              <ChevronDown
+                size={18}
+                className={`transition-transform duration-200 ${
+                  show ? "rotate-180" : ""
+                }`}
+              />
+            </button>
 
-        {show && (
-          <div
-            className={`absolute left-0 ${
-              isSticky ? "top-[70px]" : "top-[50px]"
-            } w-[260px] max-h-[400px] overflow-y-auto bg-white shadow-lg z-[999]`}
-          >
-            {data?.categories?.length > 0 ? (
-              data.categories.map((cat: string, i: number) => {
-                const hasSub = data.subCategories?.[cat]?.length > 0;
-                const isExpanded = expandedCategory === cat;
+            {show && (
+              <div className="absolute left-0 top-[calc(100%+10px)] z-[999] max-h-[420px] w-[280px] overflow-y-auto rounded-2xl border-2 border-[#FFD60A] bg-black shadow-[6px_6px_0_0_#FFD60A]">
+                {data?.categories?.length > 0 ? (
+                  data.categories.map((cat: string, i: number) => {
+                    const hasSub = data.subCategories?.[cat]?.length > 0;
+                    const isExpanded = expandedCategory === cat;
 
-                return (
-                  <div key={i} className="relative">
-                    <button
-                      onClick={() => {
-                        if (hasSub) {
-                          setExpandedCategory((prev) =>
-                            prev === cat ? null : cat
-                          );
-                        } else {
-                          setShow(false);
-                          window.location.href = `/products?category=${encodeURIComponent(
-                            cat
-                          )}`;
-                        }
-                      }}
-                      className="w-full flex items-center justify-between px-5 py-3 text-sm text-gray-800 hover:bg-yellow-50 hover:text-yellow-600 border-b border-gray-100 transition"
-                    >
-                      <span>{cat}</span>
-                      {hasSub &&
-                        (isExpanded ? (
-                          <ChevronDown className="w-4 h-4 text-gray-500" />
-                        ) : (
-                          <ChevronRight className="w-4 h-4 text-gray-500" />
-                        ))}
-                    </button>
+                    return (
+                      <div key={i}>
+                        <button
+                          onClick={() => {
+                            if (hasSub) {
+                              setExpandedCategory((prev) =>
+                                prev === cat ? null : cat
+                              );
+                            } else {
+                              setShow(false);
+                              router.push(
+                                `/products?category=${encodeURIComponent(cat)}`
+                              );
+                            }
+                          }}
+                          aria-expanded={hasSub ? isExpanded : undefined}
+                          className={`flex w-full items-center justify-between border-b border-white/10 px-5 py-3 text-left text-sm font-semibold text-white transition-colors hover:bg-[#FFD60A] hover:text-black ${
+                            isExpanded ? "bg-[#FFD60A] text-black" : ""
+                          }`}
+                        >
+                          <span>{cat}</span>
+                          {hasSub &&
+                            (isExpanded ? (
+                              <ChevronDown size={16} />
+                            ) : (
+                              <ChevronRight size={16} />
+                            ))}
+                        </button>
 
-                    {/* Subcategories Panel */}
-                    {isExpanded && hasSub && (
-                      <div className="pl-4 bg-gray-50 border-t border-gray-200">
-                        {data.subCategories[cat].map(
-                          (sub: string, j: number) => (
-                            <Link
-                              key={j}
-                              href={`/products?category=${encodeURIComponent(cat)}&subcategory=${encodeURIComponent(sub)}`}
-                              className="block px-4 py-2 text-sm text-gray-700 hover:bg-yellow-100 hover:text-yellow-600"
-                              onClick={() => setShow(false)}
-                            >
-                              {sub}
-                            </Link>
-                          )
+                        {isExpanded && hasSub && (
+                          <div className="border-b border-white/10 bg-white/10 py-1">
+                            {data.subCategories[cat].map(
+                              (sub: string, j: number) => (
+                                <Link
+                                  key={j}
+                                  href={`/products?category=${encodeURIComponent(
+                                    cat
+                                  )}&subcategory=${encodeURIComponent(sub)}`}
+                                  onClick={() => setShow(false)}
+                                  className="block py-2 pl-9 pr-4 text-sm font-medium text-white/80 transition-colors hover:bg-[#FFD60A] hover:text-black"
+                                >
+                                  {sub}
+                                </Link>
+                              )
+                            )}
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                );
-              })
-            ) : (
-              <p className="px-5 py-4 text-sm text-gray-500">
-                No categories found.
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* Navigation Links */}
-        <div className="flex items-center">
-          {navItems.map((i: NavItemsTypes, index: number) => (
-            <Link
-              className="px-5 font-medium text-lg"
-              href={i.href}
-              key={index}
-            >
-              {i.title}
-            </Link>
-          ))}
-        </div>
-
-        <div>
-          {isSticky && (
-            <div className="flex items-center gap-8 pb-2">
-              <div className="flex items-center gap-2">
-                {!isLoading && user ? (
-                  <div className="relative flex items-center gap-2">
-                    <Link
-                      href={"/"}
-                      className="border-2 w-[50px] relative h-[50px] flex items-center justify-center rounded-full border-[#010f1c1a]"
-                    >
-                      <ProfileIcon />
-                    </Link>
-
-                    <Link href={"/profile"}>
-                      <span className="block font-medium">Hello,</span>
-                      <span className="font-semibold">
-                        {user?.name?.split(" ")[0]}
-                      </span>
-                    </Link>
-                  </div>
+                    );
+                  })
                 ) : (
-                  <Link href={"/login"}>
-                    <span className="block font-[500] opacity-[.6]">
-                      Hello,
-                    </span>
-                    <span className="font-[600]">
-                      {isLoading ? "..." : "Sign In"}
-                    </span>
-                  </Link>
+                  <p className="px-5 py-4 text-sm text-white/60">
+                    No categories found.
+                  </p>
                 )}
               </div>
-              <div className="flex items-center gap-5">
-                <Link href={"/wishlist"} className="relative">
-                  <HeartIcon />
-                  <div className="w-6 h-6 border-2 border-white bg-red-500 rounded-full flex items-center justify-center absolute top-[-10px] right-[-10px]">
-                    <span className="text-white font-medium text-sm">
-                      {wishlist?.length}
-                    </span>
-                  </div>
+            )}
+          </div>
+
+          {/* Navigation links */}
+          <nav className="flex flex-1 items-center gap-1">
+            {navItems.map((i: NavItemsTypes, index: number) => {
+              const active = pathname === i.href;
+              return (
+                <Link
+                  key={index}
+                  href={i.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-full px-4 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-[#FFD60A] hover:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
+                    active ? "bg-[#FFD60A] text-black" : ""
+                  }`}
+                >
+                  {i.title}
                 </Link>
-                <Link href={"/cart"} className="relative">
-                  <CartIcon />
-                  <div className="w-6 h-6 border-2 border-white bg-red-500 rounded-full flex items-center justify-center absolute top-[-10px] right-[-10px]">
-                    <span className="text-white font-medium text-sm">
-                      {cart?.length}
-                    </span>
-                  </div>
+              );
+            })}
+          </nav>
+
+          {/* Compact account + actions, shown once the bar is fixed */}
+          <div className="flex min-w-[200px] flex-shrink-0 items-center justify-end gap-3">
+            {isSticky && (
+              <>
+                <Link
+                  href={!isLoading && user ? "/profile" : "/login"}
+                  className="group flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFD60A] text-sm font-bold text-black ring-2 ring-white">
+                    {!isLoading && user ? (
+                      user?.name?.charAt(0).toUpperCase()
+                    ) : (
+                      <User size={16} />
+                    )}
+                  </span>
+                  <span className="text-sm font-bold text-white">
+                    {isLoading
+                      ? "..."
+                      : user
+                      ? user?.name?.split(" ")[0]
+                      : "Sign in"}
+                  </span>
                 </Link>
-              </div>
-            </div>
-          )}
+
+                <Link
+                  href="/wishlist"
+                  aria-label={`Wishlist, ${wishlistCount} items`}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-[#FFD60A] hover:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  <Heart size={20} />
+                  <Badge
+                    count={wishlistCount}
+                    className="border-2 border-black bg-[#FFD60A] text-black"
+                  />
+                </Link>
+
+                <Link
+                  href="/cart"
+                  aria-label={`Cart, ${cartCount} items`}
+                  className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[#FFD60A] text-black transition-colors hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <ShoppingBag size={18} />
+                  <Badge
+                    count={cartCount}
+                    className="bg-black text-[#FFD60A] ring-2 ring-[#FFD60A]"
+                  />
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

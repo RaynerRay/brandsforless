@@ -11,7 +11,7 @@ let refreshSubscribers: (() => void)[] = [];
 
 // Handle logout and prevent infinite loops
 const handleLogout = () => {
-  const publicPaths = ["/login", "/signup", "/forgot-password"];
+  const publicPaths = ["/", "login", "/signup", "/forgot-password"];
   const currentPath = window.location.pathname;
   if (!publicPaths.includes(currentPath)) {
     runRedirectToLogin();
