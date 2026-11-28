@@ -8,417 +8,178 @@ import {
   Linkedin,
   Mail,
   MapPin,
-  Phone,
   ArrowUp,
   Tag,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
+
+/* Brand palette: black #000, yellow #FFD60A, white #fff */
+
+const PHONE_DISPLAY = "+263 717 116 953";
+const PHONE_HREF = "tel:+263717116953";
+const EMAIL = "info@brandsforless.co.zw"; // update if you have a BrandsCorner address
+const CREDIT_URL = "https://www.linkedin.com/in/godfrey-rayner-96b81965/";
+
+const socials = [
+  { label: "Facebook", icon: <Facebook size={18} />, href: "#" },
+  { label: "Twitter", icon: <Twitter size={18} />, href: "#" },
+  { label: "LinkedIn", icon: <Linkedin size={18} />, href: CREDIT_URL },
+];
+
+const accountLinks: [string, string][] = [
+  ["Track orders", "/track-orders"],
+  ["Shipping", "/shipping"],
+  ["Wishlist", "/wishlist"],
+  ["My account", "/account"],
+  ["Order history", "/order-history"],
+  ["Returns", "/returns"],
+];
+
+const infoLinks: [string, string][] = [
+  ["Our story", "/about"],
+  ["Careers", "/careers"],
+  ["Privacy policy", "/privacy-policy"],
+  ["Terms & conditions", "/terms"],
+  ["Latest news", "/news"],
+  ["Contact us", "/contact"],
+];
+
+const linkClass =
+  "text-[15px] font-medium text-white/65 transition-colors hover:text-[#FFD60A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white rounded";
+
+const LinkColumn = ({
+  title,
+  links,
+}: {
+  title: string;
+  links: [string, string][];
+}) => (
+  <div>
+    <h4 className="mb-5 text-lg font-bold text-white">{title}</h4>
+    <ul className="flex flex-col gap-3">
+      {links.map(([label, href]) => (
+        <li key={label}>
+          <Link href={href} className={linkClass}>
+            {label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
 
 const Footer = () => {
   const pathname = usePathname();
   if (pathname === "/inbox") return null;
 
   return (
-    <footer
-      style={{
-        background: "#0a0a0a",
-        fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      {/* Decorative yellow accent bar */}
-      <div
-        style={{
-          height: "4px",
-          background: "linear-gradient(90deg, #FFD600 0%, #FFE566 50%, #FFD600 100%)",
-        }}
-      />
-
-      {/* Diagonal yellow geometric background accent */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          right: 0,
-          width: "320px",
-          height: "320px",
-          background: "rgba(255,214,0,0.04)",
-          borderRadius: "50%",
-          transform: "translate(40%, -40%)",
-          pointerEvents: "none",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          bottom: 0,
-          left: 0,
-          width: "200px",
-          height: "200px",
-          background: "rgba(255,214,0,0.03)",
-          borderRadius: "50%",
-          transform: "translate(-40%, 40%)",
-          pointerEvents: "none",
-        }}
-      />
-
-      <div
-        style={{
-          maxWidth: "1200px",
-          margin: "0 auto",
-          padding: "60px 40px 0",
-          position: "relative",
-        }}
-      >
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: "48px",
-          }}
-        >
-          {/* Brand Column */}
+    <footer className="relative w-full overflow-hidden border-t-4 border-[#FFD60A] bg-black text-white">
+      <div className="relative mx-auto w-[90%] max-w-[1200px] pt-16">
+        <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Brand */}
           <div>
-            {/* Logo */}
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-              <div
-                style={{
-                  background: "#FFD600",
-                  borderRadius: "8px",
-                  width: "38px",
-                  height: "38px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                <Tag size={20} color="#0a0a0a" strokeWidth={2.5} />
-              </div>
-              <div>
-                <div
-                  style={{
-                    color: "#ffffff",
-                    fontWeight: 800,
-                    fontSize: "17px",
-                    letterSpacing: "-0.3px",
-                    lineHeight: 1.1,
-                  }}
-                >
-                  BRANDS
-                </div>
-                <div
-                  style={{
-                    color: "#FFD600",
-                    fontWeight: 800,
-                    fontSize: "17px",
-                    letterSpacing: "-0.3px",
-                    lineHeight: 1.1,
-                  }}
-                >
-                  FOR LESS
-                </div>
-              </div>
-            </div>
-
-            <p
-              style={{
-                color: "#888",
-                fontSize: "13.5px",
-                lineHeight: 1.7,
-                maxWidth: "220px",
-                marginBottom: "24px",
-              }}
+            <Link
+              href="/"
+              aria-label="BrandsCorner home"
+              className="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
+              <span className="flex h-10 w-10 -rotate-6 items-center justify-center rounded-xl bg-[#FFD60A] ring-2 ring-white">
+                <Tag size={20} strokeWidth={2.5} className="text-black" />
+              </span>
+              <span className="text-[19px] font-extrabold leading-[1.05] tracking-tight text-white">
+                Brands
+                <br />
+                Corner
+              </span>
+            </Link>
+
+            <p className="mt-5 max-w-[260px] text-[15px] leading-relaxed text-white/65">
               Premium brands at unbeatable prices. Your destination for quality
               fashion and lifestyle products in Zimbabwe.
             </p>
 
-            {/* Social Icons */}
-            <div style={{ display: "flex", gap: "10px" }}>
-              {[
-                { icon: <Facebook size={16} />, href: "#" },
-                { icon: <Twitter size={16} />, href: "#" },
-                {
-                  icon: <Linkedin size={16} />,
-                  href: "https://www.linkedin.com/in/godfrey-rayner-96b81965/",
-                },
-              ].map((s, i) => (
-                <Link
-                  key={i}
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "36px",
-                    height: "36px",
-                    borderRadius: "8px",
-                    background: "rgba(255,255,255,0.06)",
-                    border: "1px solid rgba(255,255,255,0.08)",
-                    color: "#aaa",
-                    transition: "all 0.2s ease",
-                    textDecoration: "none",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "#FFD600";
-                    e.currentTarget.style.color = "#0a0a0a";
-                    e.currentTarget.style.border = "1px solid #FFD600";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "rgba(255,255,255,0.06)";
-                    e.currentTarget.style.color = "#aaa";
-                    e.currentTarget.style.border = "1px solid rgba(255,255,255,0.08)";
-                  }}
-                >
-                  {s.icon}
-                </Link>
-              ))}
+            <div className="mt-6 flex gap-2.5">
+              {socials.map((s) => {
+                const external = s.href.startsWith("http");
+                return (
+                  <Link
+                    key={s.label}
+                    href={s.href}
+                    aria-label={s.label}
+                    {...(external
+                      ? { target: "_blank", rel: "noopener noreferrer" }
+                      : {})}
+                    className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/25 text-white transition hover:border-[#FFD60A] hover:bg-[#FFD60A] hover:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  >
+                    {s.icon}
+                  </Link>
+                );
+              })}
             </div>
           </div>
 
-          {/* My Account */}
-          <div>
-            <h4
-              style={{
-                color: "#FFD600",
-                fontSize: "11px",
-                fontWeight: 700,
-                letterSpacing: "2px",
-                textTransform: "uppercase",
-                marginBottom: "20px",
-              }}
-            >
-              My Account
-            </h4>
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
-              {[
-                ["Track Orders", "/track-orders"],
-                ["Shipping", "/shipping"],
-                ["Wishlist", "/wishlist"],
-                ["My Account", "/account"],
-                ["Order History", "/order-history"],
-                ["Returns", "/returns"],
-              ].map(([label, href]) => (
-                <li key={label}>
-                  <Link
-                    href={href}
-                    style={{
-                      color: "#888",
-                      fontSize: "13.5px",
-                      textDecoration: "none",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      transition: "color 0.2s ease",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = "#FFD600")}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = "#888")}
-                  >
-                    <span
-                      style={{
-                        width: "4px",
-                        height: "4px",
-                        background: "#FFD600",
-                        borderRadius: "50%",
-                        display: "inline-block",
-                        flexShrink: 0,
-                      }}
-                    />
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Information */}
-          <div>
-            <h4
-              style={{
-                color: "#FFD600",
-                fontSize: "11px",
-                fontWeight: 700,
-                letterSpacing: "2px",
-                textTransform: "uppercase",
-                marginBottom: "20px",
-              }}
-            >
-              Information
-            </h4>
-            <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: "12px" }}>
-              {[
-                ["Our Story", "/about"],
-                ["Careers", "/careers"],
-                ["Privacy Policy", "/privacy-policy"],
-                ["Terms & Conditions", "/terms"],
-                ["Latest News", "/news"],
-                ["Contact Us", "/contact"],
-              ].map(([label, href]) => (
-                <li key={label}>
-                  <Link
-                    href={href}
-                    style={{
-                      color: "#888",
-                      fontSize: "13.5px",
-                      textDecoration: "none",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "6px",
-                      transition: "color 0.2s ease",
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = "#FFD600")}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = "#888")}
-                  >
-                    <span
-                      style={{
-                        width: "4px",
-                        height: "4px",
-                        background: "#FFD600",
-                        borderRadius: "50%",
-                        display: "inline-block",
-                        flexShrink: 0,
-                      }}
-                    />
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <LinkColumn title="My account" links={accountLinks} />
+          <LinkColumn title="Information" links={infoLinks} />
 
           {/* Contact */}
           <div>
-            <h4
-              style={{
-                color: "#FFD600",
-                fontSize: "11px",
-                fontWeight: 700,
-                letterSpacing: "2px",
-                textTransform: "uppercase",
-                marginBottom: "20px",
-              }}
-            >
-              Talk To Us
-            </h4>
-
-            <p style={{ color: "#666", fontSize: "12px", marginBottom: "8px" }}>
-              Got Questions? Call us
-            </p>
-
+            <h4 className="mb-5 text-lg font-bold text-white">Talk to us</h4>
+            <p className="mb-1 text-sm text-white/55">Got questions? Call us</p>
             <a
-              href="tel:+263717116953"
-              style={{
-                color: "#FFD600",
-                fontSize: "22px",
-                fontWeight: 800,
-                textDecoration: "none",
-                letterSpacing: "-0.5px",
-                display: "block",
-                marginBottom: "24px",
-              }}
+              href={PHONE_HREF}
+              className="mb-6 block text-2xl font-extrabold tracking-tight text-[#FFD60A] transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white rounded"
             >
-              +263 717 116 953
+              {PHONE_DISPLAY}
             </a>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            <div className="flex flex-col gap-4">
               <a
-                href="mailto:info@brandsforless.co.zw"
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: "10px",
-                  textDecoration: "none",
-                  color: "#888",
-                  fontSize: "13px",
-                  transition: "color 0.2s",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = "#fff")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "#888")}
+                href={`mailto:${EMAIL}`}
+                className="flex items-start gap-3 text-[15px] text-white/65 transition-colors hover:text-white"
               >
-                <Mail size={15} color="#FFD600" style={{ marginTop: "2px", flexShrink: 0 }} />
-                info@brandsforless.co.zw
+                <Mail size={18} className="mt-0.5 flex-shrink-0 text-[#FFD60A]" />
+                {EMAIL}
               </a>
 
-              <div style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
-                <MapPin size={15} color="#FFD600" style={{ marginTop: "2px", flexShrink: 0 }} />
-                <span style={{ color: "#888", fontSize: "13px", lineHeight: 1.6 }}>
-                  Shop 9, Skyline Mall
+              <div className="flex items-start gap-3 text-[15px] leading-relaxed text-white/65">
+                <MapPin size={18} className="mt-0.5 flex-shrink-0 text-[#FFD60A]" />
+                <span>
+                  Shop A13, Fort Street Mall
                   <br />
-                  Harare, Zimbabwe
+                  Bulawayo, Zimbabwe
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Divider */}
+        {/* Outlined wordmark, echoes the "2026" in the hero */}
         <div
-          style={{
-            height: "1px",
-            background: "rgba(255,255,255,0.07)",
-            margin: "48px 0 0",
-          }}
-        />
+          aria-hidden
+          className="mt-16 select-none overflow-hidden text-center text-[clamp(3rem,14vw,11rem)] font-extrabold leading-[0.9] tracking-tight text-transparent"
+          style={{ WebkitTextStroke: "2px rgba(255,255,255,.18)" }}
+        >
+          BrandsCorner
+        </div>
 
         {/* Bottom bar */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-            padding: "20px 0 28px",
-          }}
-        >
-          <p style={{ color: "#555", fontSize: "12.5px", margin: 0 }}>
-            © {new Date().getFullYear()} Brands for Less. All Rights Reserved.{" "}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/15 py-6">
+          <p className="m-0 text-sm text-white/50">
+            © {new Date().getFullYear()} BrandsCorner. All rights reserved.{" "}
             <Link
-              href="https://www.linkedin.com/in/godfrey-rayner-96b81965/"
+              href={CREDIT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              style={{
-                color: "#FFD600",
-                textDecoration: "none",
-                fontWeight: 600,
-                transition: "opacity 0.2s",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.7")}
-              onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
+              className="font-semibold text-[#FFD60A] transition-opacity hover:opacity-70"
             >
               Godfrey Rayner
             </Link>
           </p>
 
           <button
-            style={{
-              background: "#FFD600",
-              color: "#0a0a0a",
-              border: "none",
-              borderRadius: "50%",
-              width: "40px",
-              height: "40px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              cursor: "pointer",
-              boxShadow: "0 4px 16px rgba(255,214,0,0.3)",
-              transition: "transform 0.2s ease, box-shadow 0.2s ease",
-            }}
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = "translateY(-2px)";
-              e.currentTarget.style.boxShadow = "0 8px 24px rgba(255,214,0,0.4)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = "translateY(0)";
-              e.currentTarget.style.boxShadow = "0 4px 16px rgba(255,214,0,0.3)";
-            }}
             aria-label="Back to top"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FFD60A] text-black transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <ArrowUp size={18} strokeWidth={2.5} />
           </button>

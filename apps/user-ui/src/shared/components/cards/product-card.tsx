@@ -1,12 +1,15 @@
+"use client";
 import Link from "next/link";
 import React, { useEffect, useState, useCallback } from "react";
 import Ratings from "../ratings";
-import { Eye, Heart, ShoppingBag, CheckCircle, Clock } from "lucide-react";
+import { Eye, Heart, ShoppingBag, Check, Clock } from "lucide-react";
 import ProductDetailsCard from "./product-details.card";
 import { useStore } from "apps/user-ui/src/store";
 import useUser from "apps/user-ui/src/hooks/useUser";
 import useLocationTracking from "apps/user-ui/src/hooks/useLocationTracking";
 import useDeviceTracking from "apps/user-ui/src/hooks/useDeviceTracking";
+
+/* Brand palette: black #000, yellow #FFD60A, white #fff */
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1635405074683-96d6921a2a68?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTh8fGVjb21tZXJjZXxlbnwwfHwwfHx8MA%3D%3D";
@@ -24,7 +27,6 @@ const ProductCard = ({
     product?.images?.[0]?.url || FALLBACK_IMAGE
   );
   const [cartNotification, setCartNotification] = useState(false);
-  const [hovered, setHovered] = useState(false);
 
   const { user } = useUser();
   const location = useLocationTracking();
@@ -33,19 +35,38 @@ const ProductCard = ({
   const addToWishlist = useStore((state: any) => state.addToWishlist);
   const removeFromWishlist = useStore((state: any) => state.removeFromWishlist);
   const wishlist = useStore((state: any) => state.wishlist);
-  const isWishlisted = wishlist.some((item: any) => item.id === product.id);
   const cart = useStore((state: any) => state.cart);
-  const isInCart = cart.some((item: any) => item.id === product.id);
+  const isWishlisted = !!wishlist?.some((item: any) => item.id === product.id);
+  const isInCart = !!cart?.some((item: any) => item.id === product.id);
+  const outOfStock = product?.stock === 0;
 
-  const discount = product?.regular_price && product?.sale_price
-    ? Math.round(((product.regular_price - product.sale_price) / product.regular_price) * 100)
-    : null;
+  const discount =
+    product?.regular_price && product?.sale_price
+      ? Math.round(
+          ((product.regular_price - product.sale_price) /
+            product.regular_price) *
+            100
+        )
+      : null;
+
+  const tag =
+    discount && discount > 0
+      ? `-${discount}%`
+      : product?.stock <= 5 && product?.stock > 0
+      ? `Only ${product.stock} left`
+      : null;
+
+  const description: string | undefined =
+    product?.short_description || product?.description;
 
   useEffect(() => {
     if (isEvent && product?.ending_date) {
       const update = () => {
         const diff = new Date(product.ending_date).getTime() - Date.now();
-        if (diff <= 0) { setTimeLeft("Expired"); return; }
+        if (diff <= 0) {
+          setTimeLeft("Expired");
+          return;
+        }
         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
         const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
         const minutes = Math.floor((diff / (1000 * 60)) % 60);
@@ -58,179 +79,142 @@ const ProductCard = ({
   }, [isEvent, product?.ending_date]);
 
   const handleAddToCart = useCallback(() => {
-    if (isInCart) return;
+    if (isInCart || outOfStock) return;
     addToCart({ ...product, quantity: 1 }, user, location, deviceInfo);
     setCartNotification(true);
     setTimeout(() => setCartNotification(false), 2500);
-  }, [isInCart, product, user, location, deviceInfo, addToCart]);
+  }, [isInCart, outOfStock, product, user, location, deviceInfo, addToCart]);
+
+  const handleWishlist = () =>
+    isWishlisted
+      ? removeFromWishlist(product.id, user, location, deviceInfo)
+      : addToWishlist({ ...product, quantity: 1 }, user, location, deviceInfo);
 
   return (
     <>
-      <div
-        className="group w-full bg-white rounded-2xl overflow-hidden relative flex flex-col transition-all duration-300 hover:shadow-[0_8px_40px_rgba(0,0,0,0.12)] hover:-translate-y-1 border border-slate-100"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-      >
-        {/* Cart notification toast */}
+      <div className="group relative flex w-full flex-col rounded-3xl border border-black/5 bg-white p-3 shadow-[0_10px_30px_rgba(0,0,0,0.08)] transition-all duration-300 motion-reduce:transition-none hover:-translate-y-1 hover:shadow-[0_20px_50px_rgba(0,0,0,0.15)]">
+        {/* Added-to-cart toast */}
         <div
-          className={`absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-full shadow-xl whitespace-nowrap transition-all duration-300 ${
-            cartNotification
-              ? "opacity-100 translate-y-0 pointer-events-auto"
-              : "opacity-0 -translate-y-3 pointer-events-none"
-          }`}
+          role="status"
           aria-live="polite"
+          className={`absolute left-1/2 top-5 z-50 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-black px-3.5 py-2 text-xs font-bold text-white shadow-xl transition-all duration-300 ${
+            cartNotification
+              ? "pointer-events-auto translate-y-0 opacity-100"
+              : "pointer-events-none -translate-y-3 opacity-0"
+          }`}
         >
-          <CheckCircle size={13} className="text-emerald-400 shrink-0" />
-          Added to cart!
+          <Check size={14} strokeWidth={3} className="shrink-0 text-[#FFD60A]" />
+          Added to cart
         </div>
 
-        {/* Image container */}
-        <div className="relative w-full h-[250px] overflow-hidden bg-slate-50">
-          <Link href={`/product/${product?.slug}`}>
+        {/* Image */}
+        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-[#f5f5f5]">
+          <Link href={`/product/${product?.slug}`} aria-label={product?.title}>
             <img
               src={imgSrc}
               alt={product?.title}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className="h-full w-full object-cover transition-transform duration-500 motion-reduce:transition-none group-hover:scale-105"
               onError={() => setImgSrc(FALLBACK_IMAGE)}
             />
           </Link>
 
-          {/* Gradient overlay on hover */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+          {tag && (
+            <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-[#FFD60A] px-3 py-1 text-xs font-bold text-black">
+              {tag}
+            </span>
+          )}
 
-          {/* Badges */}
-          <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-            {isEvent && (
-              <span className="inline-flex items-center gap-1 bg-red-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-md tracking-wide uppercase">
-                Sale
-              </span>
-            )}
-            {discount && discount > 0 && (
-              <span className="inline-flex bg-emerald-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-md">
-                -{discount}%
-              </span>
-            )}
-            {product?.stock <= 5 && product?.stock > 0 && (
-              <span className="inline-flex bg-amber-400 text-slate-800 text-[10px] font-bold px-2.5 py-1 rounded-full shadow-md">
-                Only {product.stock} left
-              </span>
-            )}
-          </div>
-
-          {/* Action buttons — slide in from right */}
           <div className="absolute right-3 top-3 flex flex-col gap-2">
-            {[
-              {
-                icon: (
-                  <Heart
-                    size={16}
-                    fill={isWishlisted ? "currentColor" : "none"}
-                    className={isWishlisted ? "text-red-500" : "text-slate-600"}
-                  />
-                ),
-                onClick: () =>
-                  isWishlisted
-                    ? removeFromWishlist(product.id, user, location, deviceInfo)
-                    : addToWishlist({ ...product, quantity: 1 }, user, location, deviceInfo),
-                title: isWishlisted ? "Remove from wishlist" : "Add to wishlist",
-                delay: "delay-[0ms]",
-                active: isWishlisted,
-              },
-              {
-                icon: <Eye size={16} className="text-slate-600" />,
-                onClick: () => setOpen(true),
-                title: "Quick view",
-                delay: "delay-[50ms]",
-              },
-              {
-                icon: (
-                  <ShoppingBag
-                    size={16}
-                    className={isInCart ? "text-emerald-500" : "text-slate-600"}
-                  />
-                ),
-                onClick: handleAddToCart,
-                title: isInCart ? "In cart" : "Add to cart",
-                delay: "delay-[100ms]",
-                active: isInCart,
-              },
-            ].map((btn, i) => (
-              <button
-                key={i}
-                title={btn.title}
-                onClick={btn.onClick}
-                className={`w-8 h-8 rounded-full bg-white shadow-md flex items-center justify-center transition-all duration-200 hover:scale-110 hover:shadow-lg active:scale-95 ${btn.delay} ${
-                  hovered ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4"
-                }`}
-              >
-                {btn.icon}
-              </button>
-            ))}
+            <button
+              onClick={handleWishlist}
+              aria-label={
+                isWishlisted ? "Remove from wishlist" : "Add to wishlist"
+              }
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-sm backdrop-blur transition hover:scale-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
+            >
+              <Heart size={16} fill={isWishlisted ? "currentColor" : "none"} />
+            </button>
+            {/* Quick view: always visible on touch, appears on hover on desktop */}
+            <button
+              onClick={() => setOpen(true)}
+              aria-label="Quick view"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-black shadow-sm backdrop-blur transition hover:scale-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black md:translate-x-2 md:opacity-0 md:group-focus-within:translate-x-0 md:group-focus-within:opacity-100 md:group-hover:translate-x-0 md:group-hover:opacity-100"
+            >
+              <Eye size={16} />
+            </button>
           </div>
         </div>
 
-        {/* Content — compact strip */}
-        <div className="px-3 pt-2.5 pb-3">
-          {/* Title + shop */}
+        {/* Details */}
+        <div className="flex flex-1 flex-col px-2 pb-2 pt-4">
           <Link href={`/product/${product?.slug}`}>
-            <h3 className="text-sm font-semibold text-slate-800 line-clamp-1 leading-snug hover:text-slate-600 transition-colors">
+            <h3 className="line-clamp-1 text-lg font-bold leading-snug text-black">
               {product?.title}
             </h3>
           </Link>
-          <Link
-            href={`/shop/${product?.Shop?.id}`}
-            className="text-[11px] text-slate-400 hover:text-blue-500 transition-colors"
-          >
-            {product?.Shop?.name}
-          </Link>
 
-          {/* Price + ratings row */}
-          <div className="flex items-center justify-between mt-1.5">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-base font-bold text-slate-900">
-                ${product?.sale_price}
-              </span>
-              {product?.regular_price > product?.sale_price && (
-                <span className="text-xs line-through text-slate-400">
-                  ${product?.regular_price}
-                </span>
-              )}
-            </div>
+          {description ? (
+            <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-black/60">
+              {description}
+            </p>
+          ) : (
+            <Link
+              href={`/shop/${product?.Shop?.id}`}
+              className="mt-0.5 w-fit text-sm text-black/55 transition-colors hover:text-black hover:underline"
+            >
+              {product?.Shop?.name}
+            </Link>
+          )}
+
+          <div className="mt-2">
             <Ratings rating={product?.ratings} />
           </div>
 
-          {/* Event countdown */}
           {isEvent && timeLeft && timeLeft !== "Expired" && (
-            <div className="mt-2 flex items-center gap-1 bg-orange-50 border border-orange-100 rounded-lg px-2.5 py-1.5">
-              <Clock size={11} className="text-orange-500 shrink-0" />
-              <span className="text-[11px] text-orange-600 font-semibold">
+            <div className="mt-3 flex w-fit items-center gap-1.5 rounded-full bg-black px-3 py-1.5">
+              <Clock size={12} className="shrink-0 text-[#FFD60A]" />
+              <span className="text-xs font-bold text-[#FFD60A]">
                 {timeLeft} left
               </span>
             </div>
           )}
 
-          {/* Add to cart CTA */}
-          <button
-            onClick={handleAddToCart}
-            disabled={isInCart || product?.stock === 0}
-            className={`mt-2.5 w-full py-2 rounded-lg text-xs font-semibold transition-all duration-300 active:scale-95 ${
-              isInCart
-                ? "bg-emerald-50 text-emerald-600 border border-emerald-200 cursor-default"
-                : product?.stock === 0
-                ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                : "bg-slate-900 text-white hover:bg-slate-700"
-            } ${hovered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"}`}
-          >
-            {isInCart ? (
-              <span className="flex items-center justify-center gap-1">
-                <CheckCircle size={12} /> In Cart
+          <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl font-extrabold tracking-tight text-black">
+                ${product?.sale_price}
               </span>
-            ) : product?.stock === 0 ? "Out of Stock" : (
-              <span className="flex items-center justify-center gap-1">
-                <ShoppingBag size={12} /> Add to Cart
-              </span>
-            )}
-          </button>
+              {product?.regular_price > product?.sale_price && (
+                <span className="text-sm text-black/40 line-through">
+                  ${product?.regular_price}
+                </span>
+              )}
+            </div>
+
+            <button
+              onClick={handleAddToCart}
+              disabled={isInCart || outOfStock}
+              aria-label={
+                isInCart ? "In cart" : outOfStock ? "Out of stock" : "Add to cart"
+              }
+              title={
+                isInCart ? "In cart" : outOfStock ? "Out of stock" : "Add to cart"
+              }
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
+                isInCart
+                  ? "cursor-default bg-[#FFD60A] text-black"
+                  : outOfStock
+                  ? "cursor-not-allowed bg-black/5 text-black/30"
+                  : "bg-black text-white hover:bg-[#FFD60A] hover:text-black"
+              }`}
+            >
+              {isInCart ? (
+                <Check size={17} strokeWidth={3} />
+              ) : (
+                <ShoppingBag size={17} />
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
